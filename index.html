@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>פסנתר הקסם - גרסה מותאמת</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            font-family: system-ui, -apple-system, sans-serif;
+            touch-action: manipulation;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0.5rem;
+            box-sizing: border-box;
+            position: relative;
+            transform: scale(0.9);
+            transform-origin: top center;
+        }
+
+        .header-section {
+            text-align: center;
+            flex-shrink: 0;
+            padding-bottom: 8px;
+        }
+
+        .main-title {
+            color: #fff;
+            font-size: clamp(1.8rem, 4.5vh, 2.8rem);
+            font-weight: 900;
+            margin-bottom: 4px;
+            text-shadow: 0 0 20px rgba(250, 204, 21, 0.3);
+        }
+        .main-title span { color: #facc15; }
+
+        .instruction-text {
+            color: #cbd5e1;
+            font-size: clamp(1.1rem, 2.3vh, 1.4rem);
+            max-width: 900px;
+            margin: 0 auto;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        .piano-container {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 0;
+            perspective: 1200px;
+        }
+
+        .piano-outer {
+            background: #1e293b;
+            padding: 15px 15px 5px 15px;
+            border-radius: 1.5rem;
+            display: flex;
+            position: relative;
+            direction: ltr;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.8),
+                0 0 60px rgba(15, 23, 42, 0.8);
+            border: 4px solid #475569;
+            height: 100%;
+            max-height: 48vh; 
+            width: fit-content;
+        }
+
+        .key {
+            cursor: pointer;
+            position: relative;
+            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .white-key {
+            width: clamp(50px, 7vw, 90px);
+            height: 100%;
+            background: linear-gradient(to bottom, #ffffff 0%, #f1f5f9 85%, #cbd5e1 100%);
+            border: 1px solid #94a3b8;
+            border-radius: 0 0 12px 12px;
+            z-index: 1;
+            padding-bottom: 25px;
+            box-shadow: inset 0 -8px 0 #94a3b8;
+        }
+
+        .white-key.active {
+            background: #facc15 !important;
+            transform: rotateX(-5deg) translateY(8px);
+            box-shadow: 0 15px 30px rgba(250, 204, 21, 0.6), inset 0 -2px 0 #ca8a04;
+            z-index: 10;
+        }
+
+        .white-key.wrong-key {
+            background: #ef4444 !important;
+            transform: rotateX(-5deg) translateY(8px);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.8);
+            z-index: 10;
+        }
+
+        .black-key {
+            width: clamp(32px, 4.5vw, 54px);
+            height: 60%;
+            background: linear-gradient(135deg, #334155 0%, #020617 100%);
+            margin-left: calc(clamp(32px, 4.5vw, 54px) / -2);
+            margin-right: calc(clamp(32px, 4.5vw, 54px) / -2);
+            z-index: 2;
+            border-radius: 0 0 8px 8px;
+            border: 1px solid #000;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.7);
+        }
+
+        .black-key.active {
+            background: #6366f1;
+            transform: rotateX(-10deg) translateY(5px);
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.9);
+        }
+
+        .black-key.wrong-key {
+            background: #b91c1c !important;
+            transform: rotateX(-10deg) translateY(5px);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.8);
+        }
+
+        .key-label {
+            font-weight: 800;
+            font-size: 1rem;
+            color: #64748b;
+            margin-bottom: 12px;
+            pointer-events: none;
+        }
+
+        .color-strip {
+            width: 75%;
+            height: 8px;
+            border-radius: 4px;
+            opacity: 0.9;
+        }
+
+        .footer-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 5px;
+            flex-shrink: 0;
+        }
+
+        .songs-grid {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .song-btn {
+            background-color: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            padding: 0.5rem 1.5rem;
+            color: #f8fafc;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 #0f172a, 0 8px 12px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .song-btn.active-song {
+            background-color: #f97316;
+            border-color: #fdba74;
+            color: #ffffff;
+            box-shadow: 0 1px 0 #9a3412, 0 0 20px rgba(249, 115, 22, 0.4);
+            transform: translateY(1px);
+        }
+
+        .display-screen {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(8px);
+            border-radius: 1.25rem;
+            min-height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            margin: 0 auto;
+            width: 95%;
+            max-width: 850px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            text-align: center;
+        }
+
+        .notes-grid {
+            display: flex;
+            gap: 10px;
+            direction: ltr;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .note-bubble {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 800;
+            font-size: 1rem;
+            transition: all 0.3s;
+            opacity: 0;
+            transform: scale(0.5);
+        }
+
+        .note-bubble.visible { opacity: 1; transform: scale(1); }
+        .note-bubble.highlight { transform: scale(1.2); box-shadow: 0 0 15px currentColor; z-index: 5; }
+
+        .status-msg {
+            color: #facc15;
+            font-size: clamp(0.9rem, 2vh, 1.15rem);
+            font-weight: 700;
+            margin-top: 8px;
+            line-height: 1.2;
+        }
+
+        .hint-active {
+            animation: pulse-ring 1.5s infinite;
+            border: 4px solid #facc15 !important;
+            z-index: 50;
+        }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(250, 204, 21, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(110vh) rotate(360deg);
+            }
+        }
+
+        #victory-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: #1e293b;
+            padding: 1.5rem 2rem;
+            border-radius: 1.5rem;
+            border: 3px solid #facc15;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: auto;
+        }
+
+        #victory-popup.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            display: flex;
+        }
+
+        .ok-btn {
+            background: #facc15;
+            color: #020617;
+            padding: 0.6rem 2rem;
+            border-radius: 0.75rem;
+            font-weight: 800;
+            font-size: 1.1rem;
+            margin-top: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .overlay-blur {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(2px);
+            z-index: 1900;
+            display: none;
+        }
+        
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay" class="overlay-blur"></div>
+
+    <div id="victory-popup">
+        <h2 class="text-2xl font-black text-yellow-400 mb-2">כל הכבוד! 🌟</h2>
+        <p class="text-white text-lg font-bold leading-snug">
+            הגעתם לסוף המנגינה!<br>
+            ניתן להתאמן שוב או לבחור מנגינה חדשה
+        </p>
+        <button class="ok-btn" onclick="closeVictory()">סגרו</button>
+    </div>
+
+    <div class="app-container">
+        <div class="header-section">
+            <h1 class="main-title">פסנתר <span>הקסם</span></h1>
+            <p class="instruction-text">נגנו באופן חופשי או בחרו מנגינה ולמדו לנגן שלב אחרי שלב</p>
+        </div>
+
+        <div class="piano-container">
+            <div class="piano-outer" id="piano-board">
+                <div class="key white-key" data-note="C" data-key="A"><span class="key-label">A</span><div class="color-strip" style="background:#ef4444"></div></div>
+                <div class="key black-key" data-note="C#" data-key="W"><span class="key-label">W</span></div>
+                <div class="key white-key" data-note="D" data-key="S"><span class="key-label">S</span><div class="color-strip" style="background:#f97316"></div></div>
+                <div class="key black-key" data-note="D#" data-key="E"><span class="key-label">E</span></div>
+                <div class="key white-key" data-note="E" data-key="D"><span class="key-label">D</span><div class="color-strip" style="background:#facc15"></div></div>
+                <div class="key white-key" data-note="F" data-key="F"><span class="key-label">F</span><div class="color-strip" style="background:#22c55e"></div></div>
+                <div class="key black-key" data-note="F#" data-key="T"><span class="key-label">T</span></div>
+                <div class="key white-key" data-note="G" data-key="G"><span class="key-label">G</span><div class="color-strip" style="background:#06b6d4"></div></div>
+                <div class="key black-key" data-note="G#" data-key="Y"><span class="key-label">Y</span></div>
+                <div class="key white-key" data-note="A" data-key="H"><span class="key-label">H</span><div class="color-strip" style="background:#3b82f6"></div></div>
+                <div class="key black-key" data-note="A#" data-key="U"><span class="key-label">U</span></div>
+                <div class="key white-key" data-note="B" data-key="J"><span class="key-label">J</span><div class="color-strip" style="background:#a855f7"></div></div>
+                <div class="key white-key" data-note="C2" data-key="K"><span class="key-label">K</span><div class="color-strip" style="background:#ec4899"></div></div>
+                <div class="key black-key" data-note="C#2" data-key="O"><span class="key-label">O</span></div>
+                <div class="key white-key" data-note="D2" data-key="L"><span class="key-label">L</span><div class="color-strip" style="background:#f43f5e"></div></div>
+            </div>
+        </div>
+
+        <div class="footer-section">
+            <div class="songs-grid">
+                <button class="song-btn" onclick="selectSong('yonatan', event)">מנגינה 1</button>
+                <button class="song-btn" onclick="selectSong('twinkle', event)">מנגינה 2</button>
+                <button class="song-btn" onclick="selectSong('jacob', event)">מנגינה 3</button>
+            </div>
+
+            <div class="display-screen">
+                <div id="notes-display" class="notes-grid">
+                    <span class="text-slate-400 font-bold">בחרו מנגינה כדי להתחיל בלמידה</span>
+                </div>
+                <div id="status-msg" class="status-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        const freqs = { 
+            "C": 261.6, "C#": 277.2, "D": 293.7, "D#" : 311.1, "E": 329.6, 
+            "F": 349.2, "F#": 370.0, "G": 392.0, "G#": 415.3, "A": 440.0, 
+            "A#": 466.2, "B": 493.9, "C2": 523.3, "C#2": 554.4, "D2": 587.3
+        };
+
+        const keyMapping = {
+            'a': 'C', 'w': 'C#', 's': 'D', 'e': 'D#', 'd': 'E', 'f': 'F', 
+            't': 'F#', 'g': 'G', 'y': 'G#', 'h': 'A', 'u': 'A#', 'j': 'B', 
+            'k': 'C2', 'o': 'C#2', 'l': 'D2'
+        };
+
+        const keyColors = {
+            'A': '#ef4444', 'W': '#475569', 'S': '#f97316', 'E': '#475569', 
+            'D': '#facc15', 'F': '#22c55e', 'T': '#475569', 'G': '#06b6d4', 
+            'Y': '#475569', 'H': '#3b82f6', 'U': '#475569', 'J': '#a855f7', 
+            'K': '#ec4899', 'O': '#475569', 'L': '#f43f5e'
+        };
+
+        const songs = {
+            yonatan: { notes: ["G", "E", "E", "F", "D", "D", "C", "D", "E", "F", "G", "G", "G"] },
+            twinkle: { notes: ["C", "C", "G", "G", "A", "A", "G", null, "F", "F", "E", "E", "D", "D", "C"] },
+            jacob: { notes: ["C", "D", "E", "C", "C", "D", "E", "C", "E", "F", "G", null, "E", "F", "G"] }
+        };
+
+        let activeSongKey = null;
+        let isDemoRunning = false;
+        let currentStep = 0;
+
+        function throwConfetti() {
+            const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#ec4899'];
+            for(let i=0; i<60; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.zIndex = '1500';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.top = '-20px';
+                conf.style.borderRadius = '2px';
+                conf.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4000);
+            }
+        }
+
+        function playNote(note, keyLabel, isCorrect = true) {
+            if (!note) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freqs[note], audioCtx.currentTime);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.8);
+
+            const keyEl = document.querySelector(`[data-key="${keyLabel}"]`);
+            if (keyEl) {
+                const activeClass = isCorrect ? 'active' : 'wrong-key';
+                keyEl.classList.add(activeClass);
+                setTimeout(() => keyEl.classList.remove(activeClass), 200);
+            }
+        }
+
+        async function selectSong(songKey, event) {
+            if (isDemoRunning) return;
+            activeSongKey = songKey;
+            isDemoRunning = true;
+            currentStep = 0;
+            
+            document.querySelectorAll('.song-btn').forEach(btn => btn.classList.remove('active-song'));
+            if (event) event.currentTarget.classList.add('active-song');
+
+            const display = document.getElementById('notes-display');
+            const status = document.getElementById('status-msg');
+            display.innerHTML = ''; 
+            status.innerText = 'הקשיבו למנגינה...';
+            
+            const songNotes = songs[songKey].notes;
+            for (let i = 0; i < songNotes.length; i++) {
+                if (activeSongKey !== songKey) break;
+                const note = songNotes[i];
+                
+                if (note === null) {
+                    await new Promise(r => setTimeout(r, 500));
+                    continue;
+                }
+
+                const label = Object.keys(keyMapping).find(k => keyMapping[k] === note).toUpperCase();
+                
+                const bubble = document.createElement('div');
+                bubble.className = 'note-bubble';
+                bubble.id = `note-${i}`;
+                bubble.innerText = label;
+                bubble.style.backgroundColor = keyColors[label];
+                display.appendChild(bubble);
+                
+                setTimeout(() => bubble.classList.add('visible'), 50);
+                bubble.classList.add('highlight');
+                playNote(note, label);
+                await new Promise(r => setTimeout(r, 650));
+                bubble.classList.remove('highlight');
+            }
+
+            if (activeSongKey === songKey) {
+                status.innerText = 'עכשיו תורכם! נגנו לפי המקשים המודגשים בפסנתר באמצעות העכבר או המקלדת';
+                highlightNext();
+            }
+            isDemoRunning = false;
+        }
+
+        function highlightNext() {
+            if (!activeSongKey) return;
+            document.querySelectorAll('.key').forEach(k => k.classList.remove('hint-active'));
+            document.querySelectorAll('.note-bubble').forEach(b => b.classList.remove('highlight'));
+            
+            // עדכון הודעת הסטטוס להודעת ברירת המחדל של הנגינה במידה והייתה הודעת שגיאה קודמת
+            const status = document.getElementById('status-msg');
+            if (status.innerText === 'נסו שוב! לחצו על המקש המודגש') {
+                status.innerText = 'עכשיו תורכם! נגנו לפי המקשים המודגשים בפסנתר באמצעות העכבר או המקלדת';
+            }
+
+            const songNotes = songs[activeSongKey].notes;
+            while (currentStep < songNotes.length && songNotes[currentStep] === null) {
+                currentStep++;
+            }
+
+            if (currentStep < songNotes.length) {
+                const noteValue = songNotes[currentStep];
+                const label = Object.keys(keyMapping).find(k => keyMapping[k] === noteValue).toUpperCase();
+                const bubble = document.getElementById(`note-${currentStep}`);
+                if (bubble) bubble.classList.add('highlight');
+                const key = document.querySelector(`[data-key="${label}"]`);
+                if (key) key.classList.add('hint-active');
+            } else {
+                finishSequence();
+            }
+        }
+
+        function finishSequence() {
+            throwConfetti();
+            document.getElementById('overlay').style.display = 'block';
+            const popup = document.getElementById('victory-popup');
+            popup.style.display = 'flex';
+            setTimeout(() => popup.classList.add('show'), 10);
+        }
+
+        function closeVictory() {
+            const popup = document.getElementById('victory-popup');
+            popup.classList.remove('show');
+            setTimeout(() => {
+                popup.style.display = 'none';
+                document.getElementById('overlay').style.display = 'none';
+            }, 400);
+            resetToHome();
+        }
+
+        function resetToHome() {
+            activeSongKey = null;
+            currentStep = 0;
+            document.getElementById('notes-display').innerHTML = '<span class="text-slate-400 font-bold">בחרו מנגינה כדי להתחיל בלמידה</span>';
+            document.getElementById('status-msg').innerText = '';
+            document.querySelectorAll('.song-btn').forEach(btn => btn.classList.remove('active-song'));
+            document.querySelectorAll('.key').forEach(k => k.classList.remove('hint-active'));
+        }
+
+        function handleInput(label) {
+            const note = keyMapping[label.toLowerCase()];
+            if (!note || isDemoRunning) return;
+            
+            if (activeSongKey) {
+                while (currentStep < songs[activeSongKey].notes.length && songs[activeSongKey].notes[currentStep] === null) {
+                    currentStep++;
+                }
+                if (note === songs[activeSongKey].notes[currentStep]) {
+                    playNote(note, label.toUpperCase(), true);
+                    currentStep++;
+                    highlightNext();
+                } else {
+                    playNote(note, label.toUpperCase(), false);
+                    document.getElementById('status-msg').innerText = 'נסו שוב! לחצו על המקש המודגש';
+                    const b = document.getElementById(`note-${currentStep}`);
+                    b?.classList.add('shake');
+                    setTimeout(() => b?.classList.remove('shake'), 400);
+                }
+            } else {
+                playNote(note, label.toUpperCase(), true);
+            }
+        }
+
+        const board = document.getElementById('piano-board');
+        board.addEventListener('mousedown', (e) => {
+            const key = e.target.closest('.key');
+            if (key) handleInput(key.dataset.key);
+        });
+        
+        board.addEventListener('touchstart', (e) => {
+            e.preventDefault(); 
+            const key = e.target.closest('.key');
+            if (key) handleInput(key.dataset.key);
+        }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (!e.repeat) handleInput(e.key);
+        });
+    </script>
+</body>
+</html>
